@@ -14,8 +14,8 @@ endif()
 # Eigen and OpenCV come from vcpkg (see vcpkg.json + CMakePresets.json) or
 # from the system package manager. Either way they are found through their
 # CMake package configs -- no hardcoded include paths anywhere.
-find_package(Eigen3 3.4 CONFIG REQUIRED)
-find_package(OpenCV 4 REQUIRED COMPONENTS core imgproc imgcodecs highgui)
+find_package(Eigen3 CONFIG REQUIRED)
+find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs highgui)
 
 # ---- Shared helpers ----------------------------------------------------------
 # Strict warnings for every assignment target.
