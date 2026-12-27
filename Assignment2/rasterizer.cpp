@@ -6,24 +6,21 @@
 #include <tuple>
 #include <vector>
 
-rst::pos_buf_id rst::rasterizer::load_positions(const std::vector<Eigen::Vector3f>& positions)
-{
+rst::pos_buf_id rst::rasterizer::load_positions(const std::vector<Eigen::Vector3f>& positions) {
     auto id = get_next_id();
     pos_buf.emplace(id, positions);
 
     return {id};
 }
 
-rst::ind_buf_id rst::rasterizer::load_indices(const std::vector<Eigen::Vector3i>& indices)
-{
+rst::ind_buf_id rst::rasterizer::load_indices(const std::vector<Eigen::Vector3i>& indices) {
     auto id = get_next_id();
     ind_buf.emplace(id, indices);
 
     return {id};
 }
 
-rst::col_buf_id rst::rasterizer::load_colors(const std::vector<Eigen::Vector3f>& cols)
-{
+rst::col_buf_id rst::rasterizer::load_colors(const std::vector<Eigen::Vector3f>& cols) {
     auto id = get_next_id();
     col_buf.emplace(id, cols);
 
@@ -32,18 +29,21 @@ rst::col_buf_id rst::rasterizer::load_colors(const std::vector<Eigen::Vector3f>&
 
 namespace {
 
-Eigen::Vector4f to_vec4(const Eigen::Vector3f& v3, float w = 1.0f)
-{
+Eigen::Vector4f to_vec4(const Eigen::Vector3f& v3, float w = 1.0f) {
     return {v3.x(), v3.y(), v3.z(), w};
 }
 
-bool insideTriangle(int x, int y, const Eigen::Vector3f* _v)
-{
-    // TODO : Implement this function to check if the point (x, y) is inside the triangle represented by _v[0], _v[1], _v[2]
+bool insideTriangle(int x, int y, const Eigen::Vector3f* _v) {
+    Eigen::Vector2f ab = _v[1] - _v[0];
+    Eigen::Vector2f ac = _v[2] - _v[0];
+    Eigen::Vector2f ap = Eigen::Vector2f(static_cast<float>(x), static_cast<float>(y)) - _v[0];
+
+    float m = (ab.y() * ap.x() - ab.x() * ap.y()) / (ab.y() * ac.x() - ab.x() * ac.y());
+    float n = (ac.y() * ap.x() - ac.x() * ap.y()) / (ac.y() * ab.x() - ac.x() * ab.y());
+    return m >= 0 && n >= 0 && (m + n) <= 1;
 }
 
-std::tuple<float, float, float> computeBarycentric2D(float x, float y, const Eigen::Vector3f* v)
-{
+std::tuple<float, float, float> computeBarycentric2D(float x, float y, const Eigen::Vector3f* v) {
     float c1 = (x * (v[1].y() - v[2].y()) + (v[2].x() - v[1].x()) * y + v[1].x() * v[2].y() -
                 v[2].x() * v[1].y()) /
                (v[0].x() * (v[1].y() - v[2].y()) + (v[2].x() - v[1].x()) * v[0].y() +
@@ -62,8 +62,7 @@ std::tuple<float, float, float> computeBarycentric2D(float x, float y, const Eig
 } // namespace
 
 void rst::rasterizer::draw(pos_buf_id pos_buffer, ind_buf_id ind_buffer, col_buf_id col_buffer,
-                           Primitive type)
-{
+                           Primitive type) {
     (void)type; // Only Primitive::Triangle is used in this assignment.
     auto& buf = pos_buf[pos_buffer.pos_id];
     auto& ind = ind_buf[ind_buffer.ind_id];
@@ -108,8 +107,7 @@ void rst::rasterizer::draw(pos_buf_id pos_buffer, ind_buf_id ind_buffer, col_buf
 }
 
 // Screen space rasterization
-void rst::rasterizer::rasterize_triangle(const Triangle& t)
-{
+void rst::rasterizer::rasterize_triangle(const Triangle& t) {
     auto v = t.toVector4();
 
     // TODO : Find out the bounding box of current triangle.
@@ -118,20 +116,26 @@ void rst::rasterizer::rasterize_triangle(const Triangle& t)
     // If so, use the following code to get the interpolated z value.
     // auto[alpha, beta, gamma] = computeBarycentric2D(x, y, t.v.data());
     // float w_reciprocal = 1.0/(alpha / v[0].w() + beta / v[1].w() + gamma / v[2].w());
-    // float z_interpolated = alpha * v[0].z() / v[0].w() + beta * v[1].z() / v[1].w() + gamma * v[2].z() / v[2].w();
-    // z_interpolated *= w_reciprocal;
+    // float z_interpolated = alpha * v[0].z() / v[0].w() + beta * v[1].z() / v[1].w() + gamma *
+    // v[2].z() / v[2].w(); z_interpolated *= w_reciprocal;
 
-    // TODO : set the current pixel (use the set_pixel function) to the color of the triangle (use getColor function) if it should be painted.
+    // TODO : set the current pixel (use the set_pixel function) to the color of the triangle (use
+    // getColor function) if it should be painted.
 }
 
-void rst::rasterizer::set_model(const Eigen::Matrix4f& m) { model = m; }
+void rst::rasterizer::set_model(const Eigen::Matrix4f& m) {
+    model = m;
+}
 
-void rst::rasterizer::set_view(const Eigen::Matrix4f& v) { view = v; }
+void rst::rasterizer::set_view(const Eigen::Matrix4f& v) {
+    view = v;
+}
 
-void rst::rasterizer::set_projection(const Eigen::Matrix4f& p) { projection = p; }
+void rst::rasterizer::set_projection(const Eigen::Matrix4f& p) {
+    projection = p;
+}
 
-void rst::rasterizer::clear(rst::Buffers buff)
-{
+void rst::rasterizer::clear(rst::Buffers buff) {
     if ((buff & rst::Buffers::Color) == rst::Buffers::Color) {
         std::fill(frame_buf.begin(), frame_buf.end(), Eigen::Vector3f{0, 0, 0});
     }
@@ -140,19 +144,16 @@ void rst::rasterizer::clear(rst::Buffers buff)
     }
 }
 
-rst::rasterizer::rasterizer(int w, int h) : width(w), height(h)
-{
+rst::rasterizer::rasterizer(int w, int h) : width(w), height(h) {
     frame_buf.resize(static_cast<std::size_t>(w) * static_cast<std::size_t>(h));
     depth_buf.resize(static_cast<std::size_t>(w) * static_cast<std::size_t>(h));
 }
 
-int rst::rasterizer::get_index(int x, int y) const
-{
+int rst::rasterizer::get_index(int x, int y) const {
     return (height - 1 - y) * width + x;
 }
 
-void rst::rasterizer::set_pixel(const Eigen::Vector3f& point, const Eigen::Vector3f& color)
-{
+void rst::rasterizer::set_pixel(const Eigen::Vector3f& point, const Eigen::Vector3f& color) {
     const auto ind = get_index(static_cast<int>(point.x()), static_cast<int>(point.y()));
     frame_buf[static_cast<std::size_t>(ind)] = color;
 }

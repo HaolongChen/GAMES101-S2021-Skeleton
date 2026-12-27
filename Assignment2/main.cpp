@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+
 Eigen::Matrix4f get_view_matrix(Eigen::Vector3f eye_pos)
 {
     Eigen::Matrix4f view = Eigen::Matrix4f::Identity();
@@ -25,16 +26,28 @@ Eigen::Matrix4f get_view_matrix(Eigen::Vector3f eye_pos)
     return view;
 }
 
-Eigen::Matrix4f get_model_matrix(float rotation_angle)
-{
+Eigen::Matrix4f get_model_matrix(float rotation_angle) {
     Eigen::Matrix4f model = Eigen::Matrix4f::Identity();
+
+    model(0, 0) = std::cos(rotation_angle / 180.0f * MY_PI);
+    model(0, 1) = -std::sin(rotation_angle / 180.0f * MY_PI);
+    model(1, 0) = std::sin(rotation_angle / 180.0f * MY_PI);
+    model(1, 1) = std::cos(rotation_angle / 180.0f * MY_PI);
     return model;
 }
 
-Eigen::Matrix4f get_projection_matrix(float eye_fov, float aspect_ratio, float zNear, float zFar)
-{
-    // TODO: Copy-paste your implementation from the previous assignment.
-    Eigen::Matrix4f projection;
+Eigen::Matrix4f get_projection_matrix(float eye_fov, float aspect_ratio, float zNear, float zFar) {
+    // Students will implement this function
+
+    Eigen::Matrix4f projection = Eigen::Matrix4f::Identity();
+
+    float f = 1.0f / std::tan(eye_fov / 2.0f / 180.0f * MY_PI);
+    projection(0, 0) = f / aspect_ratio;
+    projection(1, 1) = f;
+    projection(2, 2) = (zNear + zFar) / (zNear - zFar);
+    projection(2, 3) = 2 * zNear * zFar / (zNear - zFar);
+    projection(3, 2) = -1.0f;
+    projection(3, 3) = 0.0f;
 
     return projection;
 }
