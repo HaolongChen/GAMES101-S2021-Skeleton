@@ -34,10 +34,11 @@ Eigen::Vector4f to_vec4(const Eigen::Vector3f& v3, float w = 1.0f) {
 }
 
 bool insideTriangle(int x, int y, const Eigen::Vector3f* _v) {
-    Eigen::Vector2f ab = _v[1] - _v[0];
-    Eigen::Vector2f ac = _v[2] - _v[0];
-    Eigen::Vector2f ap = Eigen::Vector2f(static_cast<float>(x), static_cast<float>(y)) - _v[0];
-
+    Eigen::Vector2f a = _v[0].head<2>();
+    Eigen::Vector2f ab = _v[1].head<2>() - a;
+    Eigen::Vector2f ac = _v[2].head<2>() - a;
+    Eigen::Vector2f ap(static_cast<float>(x), static_cast<float>(y));
+    ap -= a;
     float m = (ab.y() * ap.x() - ab.x() * ap.y()) / (ab.y() * ac.x() - ab.x() * ac.y());
     float n = (ac.y() * ap.x() - ac.x() * ap.y()) / (ac.y() * ab.x() - ac.x() * ab.y());
     return m >= 0 && n >= 0 && (m + n) <= 1;
@@ -112,6 +113,23 @@ void rst::rasterizer::rasterize_triangle(const Triangle& t) {
 
     // TODO : Find out the bounding box of current triangle.
     // iterate through the pixel and find if the current pixel is inside the triangle
+
+    for (int x = 0; x < width; ++x) {
+        for (int y = 0; y < height; ++y) {
+            if (insideTriangle(x, y, t.v.data())) {
+                auto [alpha, beta, gamma] = computeBarycentric2D(x, y, t.v.data());
+                float w_reciprocal = 1.0 / (alpha / v[0].w() + beta / v[1].w() + gamma / v[2].w());
+                float z_interpolated = alpha * v[0].z() / v[0].w() + beta * v[1].z() / v[1].w() +
+                                       gamma * v[2].z() / v[2].w();
+                z_interpolated *= w_reciprocal;
+                int index = get_index(x, y);
+                if (z_interpolated < depth_buf[index]) {
+                    depth_buf[index] = z_interpolated;
+                    set_pixel(Eigen::Vector3f(x, y, 1), t.getColor());
+                }
+            }
+        }
+    }
 
     // If so, use the following code to get the interpolated z value.
     // auto[alpha, beta, gamma] = computeBarycentric2D(x, y, t.v.data());
