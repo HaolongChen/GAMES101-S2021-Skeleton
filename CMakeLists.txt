@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.25)
 project(games101 LANGUAGES CXX)
 
+# compile_commands.json for editor IntelliSense (clangd / C++ extension)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 # ---- Language standard: C++20 everywhere -----------------------------------
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
